@@ -35,8 +35,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
       );
     }
 
+    // Unmatched routes throw "Cannot <METHOD> <path>"
+    const isUnmatchedRoute =
+      status === 404 && /^Cannot [A-Z]+ /.test(exception.message);
+
     // PostHogInterceptor captures status >= 500; only capture 4xx here to avoid duplication
-    if (status < 500) {
+    if (status < 500 && !isUnmatchedRoute) {
       try {
         this.monitoring.captureException(exception, {
           'exception.filter': 'HttpExceptionFilter',

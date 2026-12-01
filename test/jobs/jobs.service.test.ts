@@ -305,7 +305,7 @@ describe('JobsService', () => {
   });
 
   it('should not run boot-time jobs outside production', async () => {
-    process.env.APP_ENV = 'development';
+    process.env.APP_ENV = 'local';
 
     const processJobsSpy = jest
       .spyOn(service, 'processJobs')

@@ -34,7 +34,10 @@ import { JobsService } from './jobs.service';
     MonitoringModule
   ],
   providers: [JobsService, ...jobWorkerProviders],
-  controllers: process.env.APP_ENV === 'development' ? [JobsController] : [], // Only expose in dev mode for running jobs manually
+  // Only expose locally and on the dev server for running jobs manually
+  controllers: ['local', 'dev'].includes(process.env.APP_ENV ?? 'local')
+    ? [JobsController]
+    : [],
   exports: [JobsService]
 })
 export class JobsModule {}

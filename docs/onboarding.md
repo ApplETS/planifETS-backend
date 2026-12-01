@@ -117,7 +117,7 @@ Duplicate `.env.example` in the project root and rename the copy to `.env`.
 For a default local PostgreSQL setup:
 
 ```env
-APP_ENV=development
+APP_ENV=local
 PORT=3001
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/planifetsDB?schema=public"
 FRONTEND_URL="http://localhost:3000"

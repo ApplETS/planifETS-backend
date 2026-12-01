@@ -59,7 +59,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN yarn prisma:generate
 
 ENV NODE_ENV=development
-ENV APP_ENV=development
+ENV APP_ENV=local
 ENV TZ=America/Toronto
 
 EXPOSE 3001

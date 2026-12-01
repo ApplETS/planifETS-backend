@@ -3,6 +3,16 @@ import { PostHog } from 'posthog-node';
 
 export const POSTHOG_CLIENT = 'POSTHOG_CLIENT';
 
+/** Environment attached to every event and log: local | dev | staging | production. */
+export function getAppEnvironment(): string {
+  return process.env.APP_ENV ?? 'local';
+}
+
+/** Local runs have no POSTHOG_API_KEY, so only deployed environments report. */
+export function isPosthogEnabled(): boolean {
+  return Boolean(process.env.POSTHOG_API_KEY?.trim()) && !process.env.CI;
+}
+
 type LogLevel = 'log' | 'warn' | 'error';
 
 const OTLP_SEVERITY: Record<LogLevel, { text: string; number: number }> = {
@@ -98,15 +108,11 @@ export class PosthogMonitoringService implements OnApplicationShutdown {
     message: string,
     attributes?: Record<string, unknown>
   ): Promise<void> {
-    const apiKey = process.env.POSTHOG_API_KEY;
-    const host = process.env.POSTHOG_HOST ?? 'https://us.i.posthog.com';
-    if (
-      !apiKey ||
-      process.env.APP_ENV === 'development' ||
-      Boolean(process.env.CI)
-    ) {
+    if (!isPosthogEnabled()) {
       return;
     }
+    const apiKey = process.env.POSTHOG_API_KEY?.trim();
+    const host = process.env.POSTHOG_HOST ?? 'https://us.i.posthog.com';
 
     const timeUnixNano = (BigInt(Date.now()) * 1_000_000n).toString();
     const severity = OTLP_SEVERITY[level];
@@ -128,6 +134,16 @@ export class PosthogMonitoringService implements OnApplicationShutdown {
               {
                 key: 'service.name',
                 value: { stringValue: 'planifETS-backend' }
+              },
+              {
+                key: 'deployment.environment',
+                value: { stringValue: getAppEnvironment() }
+              },
+              {
+                key: 'service.version',
+                value: {
+                  stringValue: process.env.APP_GIT_SHORT_SHA ?? 'unknown'
+                }
               }
             ]
           },

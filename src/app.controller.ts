@@ -62,7 +62,7 @@ export class AppController {
   public getInfo(): AppInfoResponse {
     return {
       gitSha: process.env.APP_GIT_SHORT_SHA || null,
-      environment: process.env.APP_ENV || 'development'
+      environment: process.env.APP_ENV || 'local'
     };
   }
 
