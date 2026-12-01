@@ -31,17 +31,37 @@ jobs:
       - name: Generate Prisma Client
         run: yarn prisma:generate
 
-      - name: Check formatting and lint
+      - name: Lint
         run: yarn run format:check
 
       - name: Type check
         run: yarn typecheck
 
-      - name: Build project
-        run: yarn build
-
       - name: Check for dead code
         run: yarn unused
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --ignore-scripts
+
+      - name: Generate Prisma Client
+        run: yarn prisma:generate
+
+      - name: Build project
+        run: yarn build
 
   dependency-audit:
     name: Dependency Audit
@@ -60,7 +80,7 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile --ignore-scripts
 
-      - name: Run Dependency Audit
+      - name: Run dependency audit
         run: |
           if ! yarn audit --groups dependencies | tee audit.log; then
             grep -q 'vulnerabilities found' audit.log || exit 1
@@ -190,7 +210,7 @@ jobs:
       - name: Create .env.test
         run: echo "DATABASE_URL=${{ env.DATABASE_URL }}" > .env.test
 
-      - name: Run e2e tests
+      - name: Run E2E tests
         run: yarn run test:e2e
 
   coverage:
