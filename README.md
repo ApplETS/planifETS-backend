@@ -4,6 +4,9 @@
 <p align="center">
   <img src="https://github.com/ApplETS/planifETS-backend/actions/workflows/ci.yml/badge.svg" alt="CI Status" style="height: 20px; margin-right: 5px;">
   <img src="https://github.com/ApplETS/planifETS-backend/actions/workflows/cd.yml/badge.svg" alt="CD Status" style="height: 20px; margin-right: 5px;">
+  <a href="https://argocd.etsmtl.club/applications/planifets-shared" target="_blank">
+    <img src="https://argocd.etsmtl.club/api/badge?name=planifets-shared&amp;showAppName=true" alt="Argo CD Status" style="height: 20px; margin-right: 5px;">
+  </a>
 </p>
 
 > _Session planner for students at the École de technologie supérieure_
