@@ -13,12 +13,13 @@ const mockFork = jest.mocked(fork);
 type ChildProcessEventMap = {
   message: (msg: unknown) => void;
   error: (err: Error) => void;
-  exit: (code: number) => void;
+  exit: (code: number | null, signal: NodeJS.Signals | null) => void;
 };
 
 const buildMockChildProcess = () => {
   const listeners: Partial<ChildProcessEventMap> = {};
   const child = {
+    pid: 132,
     send: jest.fn(),
     kill: jest.fn(),
     on: jest

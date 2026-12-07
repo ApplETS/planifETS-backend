@@ -64,10 +64,12 @@ export class EmbeddingWorkerClient implements OnModuleDestroy {
       this.worker = null;
     });
 
-    child.on('exit', (code: number | null) => {
+    child.on('exit', (code, signal) => {
       if (code !== 0 && !this.workerTerminating) {
         const error = new Error(`Embedding worker exited with code ${code}`);
-        this.logger.error(error.message);
+        this.logger.error(
+          `${error.message} (signal=${signal ?? 'none'}, worker PID=${child.pid}, pending requests=${this.pending.size})`
+        );
         this.rejectAll(error);
       }
       this.workerTerminating = false;

@@ -192,7 +192,10 @@ async function createExtractor(
   model: string,
   dtype?: string
 ): Promise<FeatureExtractor> {
-  logger.log(`Loading model: ${model} (dtype=${dtype ?? 'default'})`);
+  const startedAt = Date.now();
+  logger.log(
+    `Loading model: ${model} (dtype=${dtype ?? 'default'}, worker RSS=${workerRssMiB()} MiB)`
+  );
 
   const transformersModule =
     (await import('@huggingface/transformers')) as unknown as TransformersModule;
@@ -223,7 +226,9 @@ async function createExtractor(
           `Downloading ${progress.file}: ${progress.progress.toFixed(1)}%`
         );
       } else if (progress.status === 'done' && progress.file) {
-        logger.log(`Downloaded ${progress.file}`);
+        logger.log(
+          `Downloaded ${progress.file} (${Date.now() - startedAt}ms into model load, worker RSS=${workerRssMiB()} MiB)`
+        );
       }
     }
   };
@@ -238,9 +243,15 @@ async function createExtractor(
     options
   );
 
-  logger.log(`Model ready: ${model}`);
+  logger.log(
+    `Model ready: ${model} (${Date.now() - startedAt}ms, worker RSS=${workerRssMiB()} MiB)`
+  );
 
   return extractor;
+}
+
+function workerRssMiB(): number {
+  return Math.round(process.memoryUsage.rss() / (1024 * 1024));
 }
 
 function parseEmbedRequest(message: unknown): EmbedRequest {
