@@ -160,6 +160,16 @@ export class ProgramCourseService {
     });
   }
 
+  public async addProgramCourseLinks(
+    programId: number,
+    courseIds: number[]
+  ): Promise<void> {
+    await this.prisma.programCourse.createMany({
+      data: courseIds.map((courseId) => ({ programId, courseId })),
+      skipDuplicates: true
+    });
+  }
+
   public async updateProgramCourse(params: {
     where: Prisma.ProgramCourseWhereUniqueInput;
     data: Prisma.ProgramCourseUpdateInput;

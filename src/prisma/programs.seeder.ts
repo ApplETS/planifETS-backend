@@ -52,9 +52,15 @@ export async function seedUmbrellaPrograms() {
 }
 
 export async function seedProgramHorairePdfParserFlags() {
-  await seedParserFlags(programData.horairePdfPrograms, {
-    isHorairePdfParsable: true
-  });
+  await seedParserFlags(
+    [
+      ...programData.horairePdfPrograms,
+      // These programs have no Planification PDF. The current Horaire PDF adds
+      // missing ProgramCourse links before prerequisite sync, without pruning.
+      ...programData.horairePdfProgramsForProgramCourseSync
+    ],
+    { isHorairePdfParsable: true }
+  );
 }
 
 export async function seedProgramPlanificationPdfParserFlags() {

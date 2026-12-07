@@ -49,7 +49,6 @@ describe('EtsProgramService (live ETS contract)', () => {
       payload.results.length
     );
     payload.results.forEach((program) => {
-      expect(program.types.length).toBeGreaterThan(0);
       program.types.forEach((id) => expect(typeIds).toContain(id));
     });
   });

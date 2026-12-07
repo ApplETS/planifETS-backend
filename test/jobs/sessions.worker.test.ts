@@ -21,7 +21,7 @@ jest.mock('../../src/prisma/programs.seeder', () => ({
   UQAM_PROGRAM_CODE: 'UQAM'
 }));
 
-describe('SessionsJobService (UQAM agreement schedule)', () => {
+describe('SessionsJobService schedule imports', () => {
   const date = new Date('2026-10-02T12:00:00Z');
   const session = {
     year: 2026,
@@ -50,7 +50,9 @@ describe('SessionsJobService (UQAM agreement schedule)', () => {
   let parseHoraire: jest.Mock;
   let warnSpy: jest.SpyInstance;
   let links: Array<{ courseId: number; programId: number }>;
+  let programService: ProgramService;
   let programCourseService: ProgramCourseService;
+  let prerequisiteService: PrerequisiteService;
   let courseInstances: {
     updateCourseInstances: jest.Mock;
     getCourseInstance: jest.Mock;
@@ -100,7 +102,7 @@ describe('SessionsJobService (UQAM agreement schedule)', () => {
         (code: string) => courses.find((c) => c.code === code) ?? null
       )
     } as unknown as CourseService;
-    const programService = {
+    programService = {
       getProgramsByPlanificationParsablePDF: jest.fn(),
       getProgramsByHoraireParsablePDF: jest.fn().mockResolvedValue(programs)
     } as unknown as ProgramService;
@@ -138,6 +140,28 @@ describe('SessionsJobService (UQAM agreement schedule)', () => {
             return found ? { ...found, prerequisites: [] } : null;
           }
         ),
+        createMany: jest.fn(
+          ({
+            data,
+            skipDuplicates
+          }: {
+            data: typeof links;
+            skipDuplicates: boolean;
+          }) => {
+            expect(skipDuplicates).toBe(true);
+            for (const link of data) {
+              if (
+                !links.some(
+                  (existing) =>
+                    existing.courseId === link.courseId &&
+                    existing.programId === link.programId
+                )
+              ) {
+                links.push(link);
+              }
+            }
+          }
+        ),
         create: jest.fn(
           ({
             data
@@ -158,7 +182,7 @@ describe('SessionsJobService (UQAM agreement schedule)', () => {
       }
     } as unknown as PrismaService;
     programCourseService = new ProgramCourseService(prisma);
-    const prerequisiteService = {
+    prerequisiteService = {
       updateUnstructuredPrerequisite: jest.fn().mockResolvedValue(0),
       deletePrerequisitesForProgramCourse: jest.fn().mockResolvedValue(0),
       deletePrerequisiteForProgramCourse: jest.fn().mockResolvedValue(0),
@@ -216,6 +240,44 @@ describe('SessionsJobService (UQAM agreement schedule)', () => {
       expect.stringContaining('ProgramCourse not found for courseIds: [3]')
     );
   });
+
+  it.each(['5718', '6522'])(
+    'links %s schedule courses before prerequisite sync and keeps earlier links',
+    async (code) => {
+      const program = { id: 20, code } as Awaited<
+        ReturnType<ProgramService['getProgramsByHoraireParsablePDF']>
+      >[number];
+      jest
+        .mocked(programService.getProgramsByHoraireParsablePDF)
+        .mockResolvedValue([program]);
+      links.push({ courseId: 3, programId: program.id });
+      parseHoraire.mockResolvedValue([
+        { ...uqamRows()[0], prerequisites: 'DST404' },
+        uqamRows()[1]
+      ]);
+      jest
+        .mocked(prerequisiteService.addPrerequisiteIfNotExists)
+        .mockImplementation(async (_, prerequisiteCode) => {
+          expect(prerequisiteCode).toBe('DST404');
+          expect(links).toContainEqual({ courseId: 2, programId: program.id });
+          return true;
+        });
+
+      await sessions.processSessions();
+      await sessions.processSessions();
+
+      expect(programFlags.horairePdfProgramsForProgramCourseSync).toContain(
+        code
+      );
+      expect(parseHoraire).toHaveBeenCalledWith(
+        `https://horaire.etsmtl.ca/HorairePublication/HorairePublication_20263_${code}.pdf`
+      );
+      expect(prerequisiteService.addPrerequisiteIfNotExists).toHaveBeenCalled();
+      expect(links).toEqual(
+        [3, 1, 2].map((courseId) => ({ courseId, programId: program.id }))
+      );
+    }
+  );
 
   it('creates daytime instances from morning meeting times', async () => {
     await sessions.processSessions();

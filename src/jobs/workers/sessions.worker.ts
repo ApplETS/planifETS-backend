@@ -17,6 +17,7 @@ import {
   seedUmbrellaPrograms,
   UQAM_PROGRAM_CODE
 } from '../../prisma/programs.seeder';
+import { horairePdfProgramsForProgramCourseSync } from '../../prisma/seeds/data/programs-to-seed.json';
 import { ProgramService } from '../../program/program.service';
 import { ProgramCourseService } from '../../program-course/program-course.service';
 import { ProgramCourseWithPrerequisites } from '../../program-course/types/program-course.types';
@@ -108,6 +109,16 @@ export class SessionsJobService {
       this.logger.log(
         `Parsed ${parsedCourses.length} courses for program ${programCode}.`
       );
+
+      if (horairePdfProgramsForProgramCourseSync.includes(programCode)) {
+        const courses = await this.courseService.getCoursesByCodes(
+          parsedCourses.map((course) => course.code)
+        );
+        await this.programCourseService.addProgramCourseLinks(
+          program.id,
+          courses.map((course) => course.id)
+        );
+      }
 
       // c. Handle parsed data
       await this.handleParsedCourses(

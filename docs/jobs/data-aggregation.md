@@ -111,4 +111,5 @@ Notes:
 
 - Eligibility is controlled by `Program.isHorairePdfParsable`.
 - This is the current source of truth for structured prerequisite relationships in the jobs pipeline.
-- Both the target course and its prerequisites must have program links. A prerequisite absent from the forecast (and without an existing link) is reported and skipped; the job does not fabricate membership.
+- For Année préparatoire (`5718`) and Génie aérospatial (`6522`), the current Horaire PDF adds missing `ProgramCourse` links before prerequisite sync, without pruning.
+- Both the target course and its prerequisites must have program links. A prerequisite without an existing link is reported and skipped.
