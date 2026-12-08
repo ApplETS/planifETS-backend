@@ -2,7 +2,8 @@ import { Logger } from '@nestjs/common';
 import { Session, Trimester } from '@prisma/client';
 
 jest.mock('../../src/common/utils/session/sessionUtil', () => ({
-  getCurrentTrimester: jest.fn()
+  ...jest.requireActual('../../src/common/utils/session/sessionUtil'),
+  getCurrentSessionIndex: jest.fn()
 }));
 
 import * as sessionUtil from '../../src/common/utils/session/sessionUtil';
@@ -72,19 +73,17 @@ describe('SessionService', () => {
   });
 
   describe('getOrCreateCurrentSession', () => {
-    it('uses the current trimester helper and upserts the matching session', async () => {
+    it('uses the current session code and upserts the matching session', async () => {
       const date = new Date('2025-06-15T00:00:00.000Z');
       const session = buildSession(2025, Trimester.ETE);
-      (sessionUtil.getCurrentTrimester as jest.Mock).mockReturnValue(
-        Trimester.ETE
-      );
+      jest.mocked(sessionUtil.getCurrentSessionIndex).mockReturnValue('20252');
       prismaMock.session.upsert.mockResolvedValue(session);
 
       await expect(service.getOrCreateCurrentSession(date)).resolves.toBe(
         session
       );
 
-      expect(sessionUtil.getCurrentTrimester).toHaveBeenCalledWith(date);
+      expect(sessionUtil.getCurrentSessionIndex).toHaveBeenCalledWith(date);
       expect(prismaMock.session.upsert).toHaveBeenCalledWith({
         where: {
           year_trimester: {
@@ -105,7 +104,7 @@ describe('SessionService', () => {
       const loggerWarnSpy = jest
         .spyOn(serviceLogger, 'warn')
         .mockImplementation(() => {});
-      (sessionUtil.getCurrentTrimester as jest.Mock).mockReturnValue(undefined);
+      jest.mocked(sessionUtil.getCurrentSessionIndex).mockReturnValue(null);
 
       await expect(service.getOrCreateCurrentSession(date)).rejects.toThrow(
         'Current trimester could not be determined.'
@@ -122,7 +121,6 @@ describe('SessionService', () => {
       const loggerWarnSpy = jest
         .spyOn(serviceLogger, 'warn')
         .mockImplementation(() => {});
-      (sessionUtil.getCurrentTrimester as jest.Mock).mockReturnValue(undefined);
 
       await expect(
         service.getOrCreateCurrentSession(invalidDate)

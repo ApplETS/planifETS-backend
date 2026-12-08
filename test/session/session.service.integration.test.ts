@@ -1,10 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 
-jest.mock('../../src/common/utils/session/sessionUtil', () => ({
-  ...jest.requireActual('../../src/common/utils/session/sessionUtil'),
-  getCurrentTrimester: jest.fn()
-}));
-import * as sessionUtil from '../../src/common/utils/session/sessionUtil';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { SessionService } from '../../src/session/session.service';
 
@@ -86,7 +81,6 @@ describe('SessionService', () => {
   });
 
   it('should get or create current session', async () => {
-    (sessionUtil.getCurrentTrimester as jest.Mock).mockReturnValue('ETE');
     const now = new Date('2025-06-01'); // Should map to ETE
     const session = await sessionService.getOrCreateCurrentSession(now);
     expect(session.year).toBe(2025);
@@ -156,8 +150,6 @@ describe('SessionService', () => {
   describe('getOrCreateCurrentSession error handling', () => {
     it('should log a warning and throw if trimester cannot be determined', async () => {
       const loggerWarnSpy = jest.spyOn(sessionService['logger'], 'warn');
-      // Ensure getCurrentTrimester returns undefined for this test
-      (sessionUtil.getCurrentTrimester as jest.Mock).mockReturnValue(undefined);
       // pass invalid date to trigger the error
       const invalidDate = new Date('0-02--25T00:00:00.000Z');
       await expect(

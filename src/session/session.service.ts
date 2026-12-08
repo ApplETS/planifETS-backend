@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Session, Trimester } from '@prisma/client';
 
-import { getCurrentTrimester } from '../common/utils/session/sessionUtil';
+import {
+  getCurrentSessionIndex,
+  getTrimesterByIndex
+} from '../common/utils/session/sessionUtil';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -39,22 +42,20 @@ export class SessionService {
   public async getOrCreateCurrentSession(
     date: Date = new Date()
   ): Promise<Session> {
-    // Check for invalid date
-    let dateString: string;
-    if (Number.isNaN(date.getTime())) {
-      dateString = String(date);
-    } else {
-      dateString = date.toISOString();
-    }
-    const trimester = getCurrentTrimester(date);
-    if (!trimester) {
+    const isValidDate = !Number.isNaN(date.getTime());
+    const sessionCode = isValidDate ? getCurrentSessionIndex(date) : null;
+    const trimester = sessionCode
+      ? getTrimesterByIndex(Number(sessionCode.slice(-1)))
+      : null;
+    if (!sessionCode || !trimester) {
+      const dateString = isValidDate ? date.toISOString() : String(date);
       this.logger.warn(
         `Unable to determine the current trimester for date: ${dateString}`
       );
       throw new Error('Current trimester could not be determined.');
     }
 
-    const year = date.getFullYear();
+    const year = Number(sessionCode.slice(0, -1));
 
     return await this.prisma.session.upsert({
       where: {

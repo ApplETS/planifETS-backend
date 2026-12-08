@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { Trimester } from '@prisma/client';
+import { Session, Trimester } from '@prisma/client';
 
 import { CourseCodeValidationPipe } from '../../src/common/pipes/models/course/course-code-validation-pipe';
 import { HoraireCoursService } from '../../src/common/website-helper/pdf/pdf-parser/horaire/horaire-cours.service';
@@ -84,6 +84,7 @@ describe('SessionsJobService schedule imports', () => {
   }
 
   beforeEach(() => {
+    jest.useFakeTimers({ now: date });
     links = [];
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     jest.spyOn(Logger.prototype, 'verbose').mockImplementation(() => {});
@@ -106,11 +107,15 @@ describe('SessionsJobService schedule imports', () => {
       getProgramsByPlanificationParsablePDF: jest.fn(),
       getProgramsByHoraireParsablePDF: jest.fn().mockResolvedValue(programs)
     } as unknown as ProgramService;
-    const sessionService = {
-      getOrCreateCurrentSession: jest.fn().mockResolvedValue(session),
-      getOrCreateSessionFromCode: jest.fn().mockResolvedValue(session)
-    } as unknown as SessionService;
     const prisma = {
+      session: {
+        upsert: jest.fn(
+          ({ create }: { create: Pick<Session, 'year' | 'trimester'> }) => ({
+            ...session,
+            ...create
+          })
+        )
+      },
       programCourse: {
         findMany: jest.fn(({ where }: { where: { programId: number } }) =>
           links.filter((link) => link.programId === where.programId)
@@ -196,7 +201,7 @@ describe('SessionsJobService schedule imports', () => {
       deleteCourseInstance: jest.fn()
     };
     sessions = new SessionsJobService(
-      sessionService,
+      new SessionService(prisma),
       programService,
       { parsePdfFromUrl: parseHoraire } as unknown as HoraireCoursService,
       courseService,
@@ -207,7 +212,10 @@ describe('SessionsJobService schedule imports', () => {
     );
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
 
   it('selects umbrella schedules for parsing', () => {
     expect(programFlags.horairePdfPrograms).toContain('UQAM');
@@ -220,6 +228,23 @@ describe('SessionsJobService schedule imports', () => {
     expect(seedUmbrellaPrograms).toHaveBeenCalled();
     expect(parseHoraire).toHaveBeenCalledWith(
       'https://horaire.etsmtl.ca/HorairePublication/HorairePublication_20263_UQAM.pdf'
+    );
+  });
+
+  it('requests the next year’s Winter aerospace schedule on December 20', async () => {
+    jest.setSystemTime(new Date(2026, 11, 20, 12));
+    const aerospace = { id: 20, code: '6522' } as Awaited<
+      ReturnType<ProgramService['getProgramsByHoraireParsablePDF']>
+    >[number];
+    jest
+      .mocked(programService.getProgramsByHoraireParsablePDF)
+      .mockResolvedValue([aerospace]);
+
+    await sessions.processSessions();
+
+    expect(parseHoraire).toHaveBeenCalledTimes(1);
+    expect(parseHoraire).toHaveBeenCalledWith(
+      'https://horaire.etsmtl.ca/HorairePublication/HorairePublication_20271_6522.pdf'
     );
   });
 
